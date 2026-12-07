@@ -12,6 +12,7 @@ Application Android (Flutter) pour les boutiques d'alimentation : noter facileme
   - 🛒 achats à gauche, 💵 paiements à droite, séparateurs *Aujourd'hui / Hier / date*
   - chaque bulle montre le montant, les articles, l'heure et **le reste à payer** après l'opération
   - barre de solde en haut : reste à payer, total des achats, total payé, barre de progression
+- 🧮 **Panier calculatrice** pour les achats : ajoute les articles (ex : *ampoule 3000 x 2*), le total se calcule tout seul et devient la dette ; les articles déjà vendus sont proposés avec leur prix (appui long pour en retirer un)
 - **Saisie rapide** : boutons +500, +1 000, +5 000…, bouton **« Tout payer »**, choix de la date
 - Appui long sur une bulle → **modifier / supprimer** l'opération
 - 📞 **Appeler** le client et 🔔 **rappel WhatsApp** pré-rempli avec son solde
@@ -56,6 +57,7 @@ lib/
 ├── theme.dart                      # couleurs façon WhatsApp
 ├── data/db.dart                    # modèles Client / Tx + base SQLite
 ├── utils/format.dart               # FCFA, dates, numéros WhatsApp
+├── utils/cart.dart                 # panier : calcul, saisie rapide, note des articles
 ├── widgets/common.dart             # avatar, pastille de solde, dialogues
 ├── widgets/tx_sheet.dart           # saisie achat / paiement
 └── screens/

@@ -105,6 +105,20 @@ class Tx {
       );
 }
 
+class Article {
+  final String name;
+  final double price;
+  final int uses;
+
+  const Article({required this.name, required this.price, this.uses = 0});
+
+  factory Article.fromMap(Map<String, Object?> m) => Article(
+        name: m['name'] as String,
+        price: (m['price'] as num).toDouble(),
+        uses: (m['uses'] as num?)?.toInt() ?? 0,
+      );
+}
+
 /// Base de données locale (SQLite) — tout reste sur le téléphone.
 class AppDb {
   AppDb._();
@@ -118,7 +132,7 @@ class AppDb {
     final path = p.join(await getDatabasesPath(), 'carnet_dettes.db');
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -143,9 +157,22 @@ class AppDb {
           )''');
         await db.execute(
             'CREATE INDEX idx_tx_client ON transactions(client_id, date)');
+        await _createArticles(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await _createArticles(db);
       },
     );
   }
+
+  /// Articles déjà vendus : proposés dans le panier avec leur dernier prix.
+  static Future<void> _createArticles(Database db) => db.execute('''
+        CREATE TABLE IF NOT EXISTS articles(
+          name TEXT PRIMARY KEY COLLATE NOCASE,
+          price REAL NOT NULL,
+          uses INTEGER NOT NULL DEFAULT 0,
+          last_used INTEGER NOT NULL
+        )''');
 
   static const String _clientSelect = '''
     SELECT c.*,
@@ -205,6 +232,36 @@ class AppDb {
     final db = await database;
     await db.update('transactions', tx.toMap(),
         where: 'id = ?', whereArgs: [tx.id]);
+  }
+
+  /// Articles les plus utilisés en premier.
+  Future<List<Article>> articles() async {
+    final db = await database;
+    final rows = await db.query('articles',
+        orderBy: 'uses DESC, last_used DESC', limit: 200);
+    return rows.map(Article.fromMap).toList();
+  }
+
+  /// Retient les articles du panier et leur dernier prix.
+  Future<void> rememberArticles(Iterable<({String name, double price})> items) async {
+    final db = await database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final batch = db.batch();
+    for (final i in items) {
+      // Compatible avec les anciens Android (pas de "ON CONFLICT … DO UPDATE")
+      batch.rawInsert(
+          'INSERT OR IGNORE INTO articles(name, price, uses, last_used) VALUES(?, ?, 0, ?)',
+          [i.name, i.price, now]);
+      batch.rawUpdate(
+          'UPDATE articles SET price = ?, uses = uses + 1, last_used = ? WHERE name = ?',
+          [i.price, now, i.name]);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> deleteArticle(String name) async {
+    final db = await database;
+    await db.delete('articles', where: 'name = ?', whereArgs: [name]);
   }
 
   Future<void> deleteTx(int id) async {
