@@ -35,20 +35,15 @@ jobs:
             flutter create . --project-name carnet_dettes --org com.carnetdettes --platforms android
           fi
           MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i 's/android:label="carnet_dettes"/android:label="Carnet de Dettes"/' "$MANIFEST"
+          sed -i 's/android:label="carnet_dettes"/android:label="Carnet de Dettes 2"/' "$MANIFEST"
+          # Signature fixe + identifiant de l'application
+          python3 tool/patch_android.py
           # Internet (vérification des mises à jour)
           grep -q 'android.permission.INTERNET' "$MANIFEST" || \
             sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET" />\n    <application|' "$MANIFEST"
           # Ouverture du téléphone et de WhatsApp (Android 11+)
           grep -q 'android.intent.action.DIAL' "$MANIFEST" || \
             sed -i 's|<queries>|<queries>\n        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>\n        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>|' "$MANIFEST"
-
-      # Toujours la même clé de signature : les mises à jour s'installent
-      # par-dessus l'ancienne version sans perdre les données.
-      - name: Installer la clé de signature
-        run: |
-          mkdir -p ~/.android
-          cp signing/release.keystore ~/.android/debug.keystore
 
       - run: flutter pub get
 
@@ -66,6 +61,14 @@ jobs:
 
       - name: Renommer l'APK
         run: cp build/app/outputs/flutter-apk/app-release.apk carnet-dettes.apk
+
+      # Sécurité : refuse de publier un APK qui ne serait pas signé avec la
+      # clé fixe (sinon le téléphone refuserait la mise à jour).
+      - name: Vérifier la signature
+        run: |
+          APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs carnet-dettes.apk | tee certs.txt
+          grep -qi '1c2f6011d04d4613d065a57456e2d024393a83f15afd55175c04bdf39a4a8d09' certs.txt
 
       - uses: actions/upload-artifact@v4
         with:

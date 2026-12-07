@@ -74,7 +74,7 @@ Dans `lib/utils/format.dart` :
 
 ## 🔐 Signature et mises à jour
 
-Tous les APK sont signés avec la même clé (`signing/release.keystore`), ce qui permet d'installer chaque nouvelle version **par-dessus** l'ancienne sans perdre les données. Ne supprime pas ce fichier. Pour publier sur le Play Store, crée plutôt une clé privée stockée dans les *Secrets* GitHub ([guide officiel](https://docs.flutter.dev/deployment/android#signing-the-app)).
+Tous les APK (depuis « Carnet de Dettes 2 ») sont signés avec la même clé (`signing/release.keystore`, appliquée par `tool/patch_android.py` et vérifiée à chaque construction), ce qui permet d'installer chaque nouvelle version **par-dessus** l'ancienne sans perdre les données. Ne supprime pas ce fichier. Pour publier sur le Play Store, crée plutôt une clé privée stockée dans les *Secrets* GitHub ([guide officiel](https://docs.flutter.dev/deployment/android#signing-the-app)).
 
 Chaque `git push` sur `main` crée une Release `v1.0.N` ; l'application installée la détecte toute seule.
 
